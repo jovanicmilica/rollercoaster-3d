@@ -4,6 +4,12 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include "../Header/Renderer.h"
 #include "../Header/Util.h"
+#include "../Header/Camera.h"
+
+static void cursorCallback(GLFWwindow* window, double x, double y)
+{
+    onMouseMove(x, y);
+}
 
 int main()
 {
@@ -17,6 +23,9 @@ int main()
     GLFWwindow* window = glfwCreateWindow(mode->width, mode->height, "Roller Coaster 3D", monitor, NULL);
     if (window == NULL) return endProgram("Window creation failed.");
     glfwMakeContextCurrent(window);
+
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+    glfwSetCursorPosCallback(window, cursorCallback);
 
     if (glewInit() != GLEW_OK) return endProgram("GLEW initialization failed.");
 
@@ -44,11 +53,13 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);   
 
         float aspect = (float)mode->width / mode->height;
-        glm::vec3 eye(4.0f, 3.0f, 8.0f);
+        
+        glm::vec3 eye(0.0f, 1.7f, 12.0f);     // visina ociju covjeka na tlu
+        glm::mat4 view = glm::lookAt(eye, eye + getLookDirection(), glm::vec3(0, 1, 0));
         glm::mat4 projection = glm::perspective(glm::radians(60.0f), aspect, 0.1f, 500.0f);
-        glm::mat4 view = glm::lookAt(eye, glm::vec3(0, 1, 0), glm::vec3(0, 1, 0));
         setCamera(view, projection, eye);
 
+		// Svjetlo: pozicija, boja, intenzitet
         setLight(glm::vec3(30, 50, 30), glm::vec3(1.0f, 0.95f, 0.85f), 1.0f);
 
         // Tlo: kocka 200 x 1 x 200, spustena da joj gornja strana bude na y = 0

@@ -2,6 +2,7 @@
 #include <glm/glm.hpp>
 
 void initRenderer();
-void setCamera(const glm::mat4& view, const glm::mat4& projection);
-void drawCube(const glm::mat4& model);
+void setCamera(const glm::mat4& view, const glm::mat4& projection, const glm::vec3& eye);
+void setLight(const glm::vec3& position, const glm::vec3& color, float intensity);
+void drawCube(const glm::mat4& model, const glm::vec3& color);
 void destroyRenderer(); 

@@ -8,10 +8,13 @@ uniform mat4 uM;
 uniform mat4 uV;
 uniform mat4 uP;
 
+out vec3 vPos;
 out vec3 vNormal;
 
 void main()
 {
-    vNormal = aNormal;
-    gl_Position = uP * uV * uM * vec4(aPos, 1.0);
+    vec4 world = uM * vec4(aPos, 1.0);
+    vPos = world.xyz;                                  // polozaj u svijetu
+    vNormal = mat3(transpose(inverse(uM))) * aNormal;  // normala u svijetu
+    gl_Position = uP * uV * world;
 }

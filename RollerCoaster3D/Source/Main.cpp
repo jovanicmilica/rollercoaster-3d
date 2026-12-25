@@ -44,17 +44,25 @@ int main()
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);   
 
         float aspect = (float)mode->width / mode->height;
+        glm::vec3 eye(4.0f, 3.0f, 8.0f);
         glm::mat4 projection = glm::perspective(glm::radians(60.0f), aspect, 0.1f, 500.0f);
-        glm::mat4 view = glm::lookAt(
-            glm::vec3(4, 3, 6),     // gdje je kamera
-            glm::vec3(0, 0, 0),     // u sta gleda
-            glm::vec3(0, 1, 0));    // sta je "gore"
-        setCamera(view, projection);
+        glm::mat4 view = glm::lookAt(eye, glm::vec3(0, 1, 0), glm::vec3(0, 1, 0));
+        setCamera(view, projection, eye);
 
+        setLight(glm::vec3(30, 50, 30), glm::vec3(1.0f, 0.95f, 0.85f), 1.0f);
+
+        // Tlo: kocka 200 x 1 x 200, spustena da joj gornja strana bude na y = 0
+        glm::mat4 ground(1.0f);
+        ground = glm::translate(ground, glm::vec3(0, -0.5f, 0));
+        ground = glm::scale(ground, glm::vec3(200, 1, 200));
+        drawCube(ground, glm::vec3(0.3f, 0.6f, 0.3f));
+
+        // Probna kocka stoji na tlu
         glm::mat4 model(1.0f);
+        model = glm::translate(model, glm::vec3(0, 1, 0));
         model = glm::rotate(model, (float)glfwGetTime(), glm::vec3(0, 1, 0));
         model = glm::scale(model, glm::vec3(2.0f));
-        drawCube(model);
+        drawCube(model, glm::vec3(0.8f, 0.2f, 0.2f));
 
         glfwSwapBuffers(window);
         glfwPollEvents();

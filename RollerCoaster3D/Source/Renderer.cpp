@@ -217,7 +217,23 @@ void drawOverlay(const glm::vec4& rect, const glm::vec4& color, unsigned int tex
 
 void destroyRenderer()
 {
+    // kocka
     glDeleteBuffers(1, &cubeVBO);
     glDeleteVertexArrays(1, &cubeVAO);
+
+    // pojasevi
+    for (Strip& s : strips)
+    {
+        glDeleteBuffers(1, &s.vbo);
+        glDeleteVertexArrays(1, &s.vao);
+    }
+
+    // zeleni filter i natpis
+    glDeleteBuffers(1, &overlayVBO);
+    glDeleteVertexArrays(1, &overlayVAO);
+    glDeleteProgram(overlayShader);
+
+    // glavni sejder
     glDeleteProgram(shader);
+    delete modelShader;
 }

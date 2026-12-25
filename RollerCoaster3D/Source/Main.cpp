@@ -30,7 +30,7 @@ int main()
 
     GLFWmonitor* monitor = glfwGetPrimaryMonitor();
     const GLFWvidmode* mode = glfwGetVideoMode(monitor);
-    GLFWwindow* window = glfwCreateWindow(1280, 720, "Roller Coaster 3D", NULL, NULL);
+    GLFWwindow* window = glfwCreateWindow(mode->width, mode->height, "Roller Coaster 3D", monitor, NULL);
     if (window == NULL) return endProgram("Window creation failed.");
     glfwMakeContextCurrent(window);
     

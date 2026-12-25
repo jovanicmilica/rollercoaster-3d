@@ -5,6 +5,7 @@
 #include "../Header/Renderer.h"
 #include "../Header/Util.h"
 #include "../Header/Camera.h"
+#include "../Header/Track.h"
 
 static void cursorCallback(GLFWwindow* window, double x, double y)
 {
@@ -39,6 +40,7 @@ int main()
     double lastTime = glfwGetTime();
 
     initRenderer();
+    buildTrack();
 
     while (!glfwWindowShouldClose(window))
     {
@@ -54,7 +56,7 @@ int main()
 
         float aspect = (float)mode->width / mode->height;
         
-        glm::vec3 eye(0.0f, 1.7f, 12.0f);     // visina ociju covjeka na tlu
+        glm::vec3 eye(0.0f, 1.7f, 72.0f);     // visina ociju covjeka na tlu
         glm::mat4 view = glm::lookAt(eye, eye + getLookDirection(), glm::vec3(0, 1, 0));
         glm::mat4 projection = glm::perspective(glm::radians(60.0f), aspect, 0.1f, 500.0f);
         setCamera(view, projection, eye);
@@ -65,15 +67,10 @@ int main()
         // Tlo: kocka 200 x 1 x 200, spustena da joj gornja strana bude na y = 0
         glm::mat4 ground(1.0f);
         ground = glm::translate(ground, glm::vec3(0, -0.5f, 0));
-        ground = glm::scale(ground, glm::vec3(200, 1, 200));
+        ground = glm::scale(ground, glm::vec3(400, 1, 400));
         drawCube(ground, glm::vec3(0.3f, 0.6f, 0.3f));
 
-        // Probna kocka stoji na tlu
-        glm::mat4 model(1.0f);
-        model = glm::translate(model, glm::vec3(0, 1, 0));
-        model = glm::rotate(model, (float)glfwGetTime(), glm::vec3(0, 1, 0));
-        model = glm::scale(model, glm::vec3(2.0f));
-        drawCube(model, glm::vec3(0.8f, 0.2f, 0.2f));
+        drawTrack();
 
         glfwSwapBuffers(window);
         glfwPollEvents();

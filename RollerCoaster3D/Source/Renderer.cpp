@@ -1,13 +1,18 @@
 #include <GL/glew.h>
 #include <vector>
+#include <cstring>
 #include <glm/gtc/type_ptr.hpp>
 #include "../Header/Renderer.h"
 #include "../Header/Util.h"
+#include "../Header/model.hpp"
 
 static unsigned int shader, cubeVAO, cubeVBO;
 static int locM, locV, locP;
 static int locColor, locLightPos, locLightColor, locLightIntensity, locViewPos;
 static int locUseTexture, locTexture;
+static int locTint;
+static Shader* modelShader;
+static std::vector<Model> models;
 
 // Dodaje jednu stranu kocke: n = kuda gleda, u i v = njene ivice
 static void addFace(std::vector<float>& data, glm::vec3 n, glm::vec3 u, glm::vec3 v)
@@ -27,7 +32,9 @@ static void addFace(std::vector<float>& data, glm::vec3 n, glm::vec3 u, glm::vec
 
 void initRenderer()
 {
-    shader = createShader("Shaders/basic.vert", "Shaders/basic.frag");
+    modelShader = new Shader("Shaders/basic.vert", "Shaders/basic.frag");
+    shader = modelShader->ID;
+
     locM = glGetUniformLocation(shader, "uM");
     locV = glGetUniformLocation(shader, "uV");
     locP = glGetUniformLocation(shader, "uP");
@@ -37,7 +44,10 @@ void initRenderer()
     locLightIntensity = glGetUniformLocation(shader, "uLightIntensity");
     locViewPos = glGetUniformLocation(shader, "uViewPos");
     locUseTexture = glGetUniformLocation(shader, "uUseTexture");
-    locTexture = glGetUniformLocation(shader, "uTexture");
+    locTexture = glGetUniformLocation(shader, "uDiffMap1");
+    locTint = glGetUniformLocation(shader, "uTint");
+    glUseProgram(shader);
+    glUniform3f(locTint, 1.0f, 1.0f, 1.0f);
 
     std::vector<float> data;
     addFace(data, { 0, 0, 1 }, { 1, 0, 0 }, { 0, 1, 0 });    // naprijed
@@ -98,6 +108,22 @@ void drawTexturedCube(const glm::mat4& model, unsigned int texture)
     glUniformMatrix4fv(locM, 1, GL_FALSE, glm::value_ptr(model));
     glBindVertexArray(cubeVAO);
     glDrawArrays(GL_TRIANGLES, 0, 36);
+}
+
+int loadModel(const char* path)
+{
+    models.push_back(Model(path));
+    return (int)models.size() - 1;
+}
+
+void drawModel(int id, const glm::mat4& model, const glm::vec3& tint)
+{
+    glUseProgram(shader);
+    glUniform1i(locUseTexture, 1);
+    glUniform3fv(locTint, 1, glm::value_ptr(tint));
+    glUniformMatrix4fv(locM, 1, GL_FALSE, glm::value_ptr(model));
+    models[id].Draw(*modelShader);
+    glUniform3f(locTint, 1.0f, 1.0f, 1.0f);    // vrati na bijelu
 }
 
 void destroyRenderer()

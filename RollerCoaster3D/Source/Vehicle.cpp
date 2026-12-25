@@ -12,6 +12,7 @@ static const float START_FRONT_S = TRAIN_LENGTH + 1.0f;    // polozaj prednjeg k
 
 static float frontS = 0.0f;       // put od pocetka pruge do prednjeg kraja vozila
 static unsigned int wagonTex;
+static int humanModel, bodyModel;
 
 static const float CRUISE_SPEED = 12.0f;         // m/s
 static const float ACCELERATION = 6.0f;          // m/s^2
@@ -86,10 +87,7 @@ static void drawSeat(const glm::mat4& frame, int i)
     glm::vec3 dark(0.15f, 0.15f, 0.18f);
     glm::vec3 leather(0.55f, 0.12f, 0.12f);
 
-    // PRIVREMENO, dok ne dodamo modele putnika
-    if (seats[i].sick)          leather = glm::vec3(0.2f, 0.8f, 0.2f);
-    else if (seats[i].buckled)  leather = glm::vec3(0.2f, 0.4f, 0.9f);
-    else if (seats[i].occupied) leather = glm::vec3(0.9f, 0.8f, 0.2f);
+    if (seats[i].buckled) leather = glm::vec3(0.2f, 0.4f, 0.9f);    // PRIVREMENO, do pojaseva
 
     drawCube(part(seat, { 0, 0.05f, 0 }, { 0.4f, 0.1f, 0.4f }), dark);          // postolje
     drawCube(part(seat, { 0, 0.18f, 0 }, { 0.6f, 0.16f, 0.55f }), leather);     // jastuk
@@ -101,6 +99,17 @@ void initVehicle(unsigned int wagonTexture)
 {
     wagonTex = wagonTexture;
     frontS = START_FRONT_S;
+    humanModel = loadModel("Models/human.obj");
+    bodyModel = loadModel("Models/human_body.obj");
+}
+
+static void drawPassenger(const glm::mat4& frame, int i)
+{
+    glm::mat4 m = glm::translate(frame, seatPosition(i));
+    glm::vec3 tint = seats[i].sick ? glm::vec3(0.35f, 1.0f, 0.35f) : glm::vec3(1.0f);
+
+    // Na mjestu 1 je kamera, pa tog putnika crtamo bez glave
+    drawModel(i == 0 ? bodyModel : humanModel, m, tint);
 }
 
 void drawVehicle()
@@ -110,7 +119,10 @@ void drawVehicle()
     drawBox(frame);
     drawWheels(frame);
     for (int i = 0; i < SEAT_COUNT; i++)
+    {
         drawSeat(frame, i);
+        if (seats[i].occupied) drawPassenger(frame, i);
+    }
 }
 
 static bool anyPassengers()
@@ -263,6 +275,6 @@ bool isRiderViewActive()
 
 glm::mat4 getRiderFrame()
 {
-    glm::vec3 eyes = seatPosition(0) + glm::vec3(0, 0.95f, -0.05f);    // visina ociju iznad sjedista 1
+    glm::vec3 eyes = seatPosition(0) + glm::vec3(0, 1.0f, -0.05f);    // visina ociju iznad sjedista 1
     return glm::translate(vehicleFrame(), eyes);
 }

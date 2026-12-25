@@ -6,6 +6,7 @@
 #include "../Header/Util.h"
 #include "../Header/Camera.h"
 #include "../Header/Track.h"
+#include "../Header/Vehicle.h"
 
 static void cursorCallback(GLFWwindow* window, double x, double y)
 {
@@ -41,6 +42,7 @@ int main()
 
     initRenderer();
     buildTrack();
+    initVehicle(loadImageToTexture("Textures/wagon.png"));
 
     while (!glfwWindowShouldClose(window))
     {
@@ -56,7 +58,7 @@ int main()
 
         float aspect = (float)mode->width / mode->height;
         
-        glm::vec3 eye(0.0f, 1.7f, 72.0f);     // visina ociju covjeka na tlu
+        glm::vec3 eye(0.0f, 1.7f, 72.0f);      // visina ociju covjeka na tlu
         glm::mat4 view = glm::lookAt(eye, eye + getLookDirection(), glm::vec3(0, 1, 0));
         glm::mat4 projection = glm::perspective(glm::radians(60.0f), aspect, 0.1f, 500.0f);
         setCamera(view, projection, eye);
@@ -71,6 +73,7 @@ int main()
         drawCube(ground, glm::vec3(0.3f, 0.6f, 0.3f));
 
         drawTrack();
+        drawVehicle();
 
         glfwSwapBuffers(window);
         glfwPollEvents();

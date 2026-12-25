@@ -1,0 +1,89 @@
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include "../Header/Vehicle.h"
+#include "../Header/Renderer.h"
+#include "../Header/Track.h"
+
+static const int SEAT_COUNT = 8;
+static const float TRAIN_LENGTH = 4.6f;                    // metri
+static const float TRAIN_WIDTH = 1.8f;
+static const float WHEEL_BASE = 3.0f;                      // razmak prednjih i zadnjih tockova
+static const float START_FRONT_S = TRAIN_LENGTH + 1.0f;    // polozaj prednjeg kraja na startu
+
+static float frontS = 0.0f;       // put od pocetka pruge do prednjeg kraja vozila
+static unsigned int wagonTex;
+
+// Polozaj i orijentacija vagona na pruzi
+static glm::mat4 vehicleFrame()
+{
+    float center = frontS - TRAIN_LENGTH * 0.5f;
+    glm::vec3 rear = getTrackPointAt(center - WHEEL_BASE * 0.5f);
+    glm::vec3 front = getTrackPointAt(center + WHEEL_BASE * 0.5f);
+    return makeFrame((rear + front) * 0.5f, front - rear);
+}
+
+// Dio vagona: pos i size su u lokalnim koordinatama roditelja
+static glm::mat4 part(const glm::mat4& parent, glm::vec3 pos, glm::vec3 size)
+{
+    return glm::scale(glm::translate(parent, pos), size);
+}
+
+// Mjesta 1 i 2 su u prvom redu, 3 i 4 u drugom...
+static glm::vec3 seatPosition(int i)
+{
+    int row = i / 2;
+    float x = (i % 2 == 0) ? -0.42f : 0.42f;
+    return glm::vec3(x, 0.5f, -1.5f + row * 1.0f);    // naprijed je -Z
+}
+
+static void drawBox(const glm::mat4& frame)
+{
+    const float T = 0.1f;     // debljina zida
+    const float H = 0.6f;     // visina zida
+    const float Y = 0.5f + H * 0.5f;
+
+    drawTexturedCube(part(frame, { 0, 0.45f, 0 }, { TRAIN_WIDTH, T, TRAIN_LENGTH }), wagonTex);   // pod
+
+    float x = (TRAIN_WIDTH - T) * 0.5f;
+    drawTexturedCube(part(frame, { -x, Y, 0 }, { T, H, TRAIN_LENGTH }), wagonTex);    // lijevo
+    drawTexturedCube(part(frame, { x, Y, 0 }, { T, H, TRAIN_LENGTH }), wagonTex);    // desno
+
+    float z = (TRAIN_LENGTH - T) * 0.5f;
+    drawTexturedCube(part(frame, { 0, Y, -z }, { TRAIN_WIDTH - 2 * T, H, T }), wagonTex);   // naprijed
+    drawTexturedCube(part(frame, { 0, Y,  z }, { TRAIN_WIDTH - 2 * T, H, T }), wagonTex);   // nazad
+}
+
+static void drawWheels(const glm::mat4& frame)
+{
+    for (float x : { -0.6f, 0.6f })
+        for (float z : { -WHEEL_BASE * 0.5f, WHEEL_BASE * 0.5f })
+            drawCube(part(frame, { x, 0.23f, z }, { 0.15f, 0.34f, 0.4f }), { 0.1f, 0.1f, 0.1f });
+}
+
+static void drawSeat(const glm::mat4& frame, int i)
+{
+    glm::mat4 seat = glm::translate(frame, seatPosition(i));
+    glm::vec3 dark(0.15f, 0.15f, 0.18f);
+    glm::vec3 leather(0.55f, 0.12f, 0.12f);
+
+    drawCube(part(seat, { 0, 0.05f, 0 }, { 0.4f, 0.1f, 0.4f }), dark);          // postolje
+    drawCube(part(seat, { 0, 0.18f, 0 }, { 0.6f, 0.16f, 0.55f }), leather);     // jastuk
+    drawCube(part(seat, { 0, 0.60f, 0.30f }, { 0.6f, 0.7f, 0.1f }), leather);       // naslon
+    drawCube(part(seat, { 0, 1.04f, 0.30f }, { 0.35f, 0.18f, 0.12f }), dark);       // naslon za glavu
+}
+
+void initVehicle(unsigned int wagonTexture)
+{
+    wagonTex = wagonTexture;
+    frontS = START_FRONT_S;
+}
+
+void drawVehicle()
+{
+    glm::mat4 frame = vehicleFrame();
+
+    drawBox(frame);
+    drawWheels(frame);
+    for (int i = 0; i < SEAT_COUNT; i++)
+        drawSeat(frame, i);
+}

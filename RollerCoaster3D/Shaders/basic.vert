@@ -10,9 +10,11 @@ uniform mat4 uP;
 
 out vec3 vPos;
 out vec3 vNormal;
+out vec2 vUV;
 
 void main()
 {
+    vUV = aUV;
     vec4 world = uM * vec4(aPos, 1.0);
     vPos = world.xyz;                                  // polozaj u svijetu
     vNormal = mat3(transpose(inverse(uM))) * aNormal;  // normala u svijetu

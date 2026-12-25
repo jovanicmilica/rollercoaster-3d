@@ -136,6 +136,7 @@
     <ClInclude Include="Header\stb_image.h" />
     <ClInclude Include="Header\Track.h" />
     <ClInclude Include="Header\Util.h" />
+    <ClInclude Include="Header\Vehicle.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Camera.cpp" />
@@ -143,6 +144,7 @@
     <ClCompile Include="Source\Renderer.cpp" />
     <ClCompile Include="Source\Track.cpp" />
     <ClCompile Include="Source\Util.cpp" />
+    <ClCompile Include="Source\Vehicle.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

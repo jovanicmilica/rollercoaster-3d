@@ -7,6 +7,7 @@
 static unsigned int shader, cubeVAO, cubeVBO;
 static int locM, locV, locP;
 static int locColor, locLightPos, locLightColor, locLightIntensity, locViewPos;
+static int locUseTexture, locTexture;
 
 // Dodaje jednu stranu kocke: n = kuda gleda, u i v = njene ivice
 static void addFace(std::vector<float>& data, glm::vec3 n, glm::vec3 u, glm::vec3 v)
@@ -35,6 +36,8 @@ void initRenderer()
     locLightColor = glGetUniformLocation(shader, "uLightColor");
     locLightIntensity = glGetUniformLocation(shader, "uLightIntensity");
     locViewPos = glGetUniformLocation(shader, "uViewPos");
+    locUseTexture = glGetUniformLocation(shader, "uUseTexture");
+    locTexture = glGetUniformLocation(shader, "uTexture");
 
     std::vector<float> data;
     addFace(data, { 0, 0, 1 }, { 1, 0, 0 }, { 0, 1, 0 });    // naprijed
@@ -78,8 +81,21 @@ void setLight(const glm::vec3& position, const glm::vec3& color, float intensity
 void drawCube(const glm::mat4& model, const glm::vec3& color)
 {
     glUseProgram(shader);
+    glUniform1i(locUseTexture, 0);
     glUniformMatrix4fv(locM, 1, GL_FALSE, glm::value_ptr(model));
     glUniform3fv(locColor, 1, glm::value_ptr(color));
+    glBindVertexArray(cubeVAO);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+}
+
+void drawTexturedCube(const glm::mat4& model, unsigned int texture)
+{
+    glUseProgram(shader);
+    glUniform1i(locUseTexture, 1);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glUniform1i(locTexture, 0);
+    glUniformMatrix4fv(locM, 1, GL_FALSE, glm::value_ptr(model));
     glBindVertexArray(cubeVAO);
     glDrawArrays(GL_TRIANGLES, 0, 36);
 }

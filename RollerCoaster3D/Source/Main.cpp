@@ -52,6 +52,7 @@ int main()
     initRenderer();
     buildTrack();
     initVehicle(loadImageToTexture("Textures/wagon.png"));
+    unsigned int nameTex = loadImageToTexture("Textures/nametag.png");
     bool wasRider = false;
 
     while (!glfwWindowShouldClose(window))
@@ -97,6 +98,10 @@ int main()
 
         drawTrack();
         drawVehicle();
+        if (isRiderSick())
+            drawOverlay({ -1, -1, 2, 2 }, { 0.2f, 0.8f, 0.2f, 0.35f });            // zeleni filter
+
+        drawOverlay({ 0.56f, -0.96f, 0.42f, 0.19f }, { 1, 1, 1, 0.5f }, nameTex);  // ime dolje desno
 
         glfwSwapBuffers(window);
         glfwPollEvents();

@@ -16,6 +16,7 @@ static Shader* modelShader;
 static std::vector<Model> models;
 struct Strip { unsigned int vao, vbo; int count; };
 static std::vector<Strip> strips;
+static unsigned int overlayShader, overlayVAO, overlayVBO;
 
 // Dodaje jednu stranu kocke: n = kuda gleda, u i v = njene ivice
 static void addFace(std::vector<float>& data, glm::vec3 n, glm::vec3 u, glm::vec3 v)
@@ -31,6 +32,20 @@ static void addFace(std::vector<float>& data, glm::vec3 n, glm::vec3 u, glm::vec
             n.x, n.y, n.z,                              // normala
             (c[0] + 1) * 0.5f, (c[1] + 1) * 0.5f });    // UV
     }
+}
+
+static void initOverlay()
+{
+    overlayShader = createShader("Shaders/overlay.vert", "Shaders/overlay.frag");
+
+    float verts[] = { 0, 0,   1, 0,   1, 1,   0, 1 };    // kvadrat kao u 2D
+    glGenVertexArrays(1, &overlayVAO);
+    glGenBuffers(1, &overlayVBO);
+    glBindVertexArray(overlayVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, overlayVBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
 }
 
 void initRenderer()
@@ -73,6 +88,8 @@ void initRenderer()
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (void*)(6 * sizeof(float)));
     glEnableVertexAttribArray(2);
+
+    initOverlay();
 }
 
 void setCamera(const glm::mat4& view, const glm::mat4& projection, const glm::vec3& eye)
@@ -175,6 +192,27 @@ void drawStrip(int id, const glm::mat4& model, const glm::vec3& color)
     glUniform3fv(locColor, 1, glm::value_ptr(color));
     glBindVertexArray(strips[id].vao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, strips[id].count);
+}
+
+void drawOverlay(const glm::vec4& rect, const glm::vec4& color, unsigned int texture)
+{
+    glDisable(GL_DEPTH_TEST);    // uvijek preko svega
+    glEnable(GL_BLEND);          // ukljuci providnost
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    glUseProgram(overlayShader);
+    glUniform4fv(glGetUniformLocation(overlayShader, "uRect"), 1, glm::value_ptr(rect));
+    glUniform4fv(glGetUniformLocation(overlayShader, "uColor"), 1, glm::value_ptr(color));
+    glUniform1i(glGetUniformLocation(overlayShader, "uUseTexture"), texture != 0);
+    glUniform1i(glGetUniformLocation(overlayShader, "uTexture"), 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture);
+
+    glBindVertexArray(overlayVAO);
+    glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+
+    glDisable(GL_BLEND);         // vrati kako je bilo, zbog 3D scene
+    glEnable(GL_DEPTH_TEST);
 }
 
 void destroyRenderer()

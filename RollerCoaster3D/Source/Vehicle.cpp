@@ -286,3 +286,8 @@ glm::mat4 getRiderFrame()
     glm::vec3 eyes = seatPosition(0) + glm::vec3(0, 1.0f, -0.05f);    // visina ociju iznad sjedista 1
     return glm::translate(vehicleFrame(), eyes);
 }
+
+bool isRiderSick()
+{
+    return seats[0].sick;
+}

@@ -11,4 +11,6 @@ void drawModel(int id, const glm::mat4& model, const glm::vec3& tint);
 // Savijena traka: center = sredina luka, a = ka jednom kraju, b = ka naprijed
 int createStrip(const glm::vec3& center, const glm::vec3& a, const glm::vec3& b, float width);
 void drawStrip(int id, const glm::mat4& model, const glm::vec3& color);
+// rect: x, y, sirina, visina (ekran ide od -1 do 1)
+void drawOverlay(const glm::vec4& rect, const glm::vec4& color, unsigned int texture = 0);
 void destroyRenderer(); 

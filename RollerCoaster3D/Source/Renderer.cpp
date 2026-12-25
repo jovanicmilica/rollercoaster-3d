@@ -1,0 +1,76 @@
+#include <GL/glew.h>
+#include <vector>
+#include <glm/gtc/type_ptr.hpp>
+#include "../Header/Renderer.h"
+#include "../Header/Util.h"
+
+static unsigned int shader, cubeVAO, cubeVBO;
+static int locM, locV, locP;
+
+// Dodaje jednu stranu kocke: n = kuda gleda, u i v = njene ivice
+static void addFace(std::vector<float>& data, glm::vec3 n, glm::vec3 u, glm::vec3 v)
+{
+    // dva trougla = 6 tjemena
+    const float corners[6][2] = { {-1,-1}, {1,-1}, {1,1},   {-1,-1}, {1,1}, {-1,1} };
+
+    for (const auto& c : corners)
+    {
+        glm::vec3 p = 0.5f * (n + u * c[0] + v * c[1]);
+        data.insert(data.end(), {
+            p.x, p.y, p.z,                              // pozicija
+            n.x, n.y, n.z,                              // normala
+            (c[0] + 1) * 0.5f, (c[1] + 1) * 0.5f });    // UV
+    }
+}
+
+void initRenderer()
+{
+    shader = createShader("Shaders/basic.vert", "Shaders/basic.frag");
+    locM = glGetUniformLocation(shader, "uM");
+    locV = glGetUniformLocation(shader, "uV");
+    locP = glGetUniformLocation(shader, "uP");
+
+    std::vector<float> data;
+    addFace(data, { 0, 0, 1 }, { 1, 0, 0 }, { 0, 1, 0 });    // naprijed
+    addFace(data, { 0, 0,-1 }, { -1, 0, 0 }, { 0, 1, 0 });    // nazad
+    addFace(data, { 1, 0, 0 }, { 0, 0,-1 }, { 0, 1, 0 });    // desno
+    addFace(data, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 1, 0 });    // lijevo
+    addFace(data, { 0, 1, 0 }, { 1, 0, 0 }, { 0, 0,-1 });    // gore
+    addFace(data, { 0,-1, 0 }, { 1, 0, 0 }, { 0, 0, 1 });    // dolje
+
+    glGenVertexArrays(1, &cubeVAO);
+    glGenBuffers(1, &cubeVBO);
+    glBindVertexArray(cubeVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, cubeVBO);
+    glBufferData(GL_ARRAY_BUFFER, data.size() * sizeof(float), data.data(), GL_STATIC_DRAW);
+
+    const int stride = 8 * sizeof(float);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride, (void*)0);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride, (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride, (void*)(6 * sizeof(float)));
+    glEnableVertexAttribArray(2);
+}
+
+void setCamera(const glm::mat4& view, const glm::mat4& projection)
+{
+    glUseProgram(shader);
+    glUniformMatrix4fv(locV, 1, GL_FALSE, glm::value_ptr(view));
+    glUniformMatrix4fv(locP, 1, GL_FALSE, glm::value_ptr(projection));
+}
+
+void drawCube(const glm::mat4& model)
+{
+    glUseProgram(shader);
+    glUniformMatrix4fv(locM, 1, GL_FALSE, glm::value_ptr(model));
+    glBindVertexArray(cubeVAO);
+    glDrawArrays(GL_TRIANGLES, 0, 36);
+}
+
+void destroyRenderer()
+{
+    glDeleteBuffers(1, &cubeVBO);
+    glDeleteVertexArrays(1, &cubeVAO);
+    glDeleteProgram(shader);
+}

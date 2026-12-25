@@ -1,7 +1,8 @@
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
-
+#include <glm/gtc/matrix_transform.hpp>
+#include "../Header/Renderer.h"
 #include "../Header/Util.h"
 
 int main()
@@ -28,6 +29,8 @@ int main()
     const double targetFrameTime = 1.0 / 75.0;
     double lastTime = glfwGetTime();
 
+    initRenderer();
+
     while (!glfwWindowShouldClose(window))
     {
         double frameStart = glfwGetTime();
@@ -40,13 +43,25 @@ int main()
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);   
 
-        // ovdje ce ici crtanje scene
+        float aspect = (float)mode->width / mode->height;
+        glm::mat4 projection = glm::perspective(glm::radians(60.0f), aspect, 0.1f, 500.0f);
+        glm::mat4 view = glm::lookAt(
+            glm::vec3(4, 3, 6),     // gdje je kamera
+            glm::vec3(0, 0, 0),     // u sta gleda
+            glm::vec3(0, 1, 0));    // sta je "gore"
+        setCamera(view, projection);
+
+        glm::mat4 model(1.0f);
+        model = glm::rotate(model, (float)glfwGetTime(), glm::vec3(0, 1, 0));
+        model = glm::scale(model, glm::vec3(2.0f));
+        drawCube(model);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
         while (glfwGetTime() - frameStart < targetFrameTime) {}
     }
 
+    destroyRenderer();
     glfwDestroyWindow(window);
     glfwTerminate();
     return 0;

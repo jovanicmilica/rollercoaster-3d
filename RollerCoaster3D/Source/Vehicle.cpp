@@ -13,6 +13,26 @@ static const float START_FRONT_S = TRAIN_LENGTH + 1.0f;    // polozaj prednjeg k
 static float frontS = 0.0f;       // put od pocetka pruge do prednjeg kraja vozila
 static unsigned int wagonTex;
 
+static const float CRUISE_SPEED = 12.0f;         // m/s
+static const float ACCELERATION = 6.0f;          // m/s^2
+static const float BRAKE_DECELERATION = 8.0f;    // m/s^2
+static const float STOP_DURATION = 10.0f;        // sekunde
+static const float RETURN_SPEED = 3.0f;          // m/s
+
+enum class RideState { LOADING, ACCELERATING, RIDING, BRAKING, STOPPED, RETURNING, UNLOADING };
+
+struct Seat
+{
+    bool occupied = false;
+    bool buckled = false;
+    bool sick = false;
+};
+
+static Seat seats[SEAT_COUNT];
+static RideState state = RideState::LOADING;
+static float speed = 0.0f;
+static float stopTimer = 0.0f;
+
 // Polozaj i orijentacija vagona na pruzi
 static glm::mat4 vehicleFrame()
 {
@@ -66,6 +86,11 @@ static void drawSeat(const glm::mat4& frame, int i)
     glm::vec3 dark(0.15f, 0.15f, 0.18f);
     glm::vec3 leather(0.55f, 0.12f, 0.12f);
 
+    // PRIVREMENO, dok ne dodamo modele putnika
+    if (seats[i].sick)          leather = glm::vec3(0.2f, 0.8f, 0.2f);
+    else if (seats[i].buckled)  leather = glm::vec3(0.2f, 0.4f, 0.9f);
+    else if (seats[i].occupied) leather = glm::vec3(0.9f, 0.8f, 0.2f);
+
     drawCube(part(seat, { 0, 0.05f, 0 }, { 0.4f, 0.1f, 0.4f }), dark);          // postolje
     drawCube(part(seat, { 0, 0.18f, 0 }, { 0.6f, 0.16f, 0.55f }), leather);     // jastuk
     drawCube(part(seat, { 0, 0.60f, 0.30f }, { 0.6f, 0.7f, 0.1f }), leather);       // naslon
@@ -86,4 +111,147 @@ void drawVehicle()
     drawWheels(frame);
     for (int i = 0; i < SEAT_COUNT; i++)
         drawSeat(frame, i);
+}
+
+static bool anyPassengers()
+{
+    for (const Seat& s : seats)
+        if (s.occupied) return true;
+    return false;
+}
+
+void addPassenger()
+{
+    if (state != RideState::LOADING) return;
+
+    for (Seat& s : seats)
+    {
+        if (!s.occupied)
+        {
+            s.occupied = true;
+            return;
+        }
+    }
+}
+
+bool startRide()
+{
+    if (state != RideState::LOADING || !anyPassengers()) return false;
+
+    for (const Seat& s : seats)
+        if (s.occupied && !s.buckled) return false;    // neko nije vezan
+
+    speed = 0.0f;
+    state = RideState::ACCELERATING;
+    return true;
+}
+
+void pressSeatKey(int seat)
+{
+    if (seat < 0 || seat >= SEAT_COUNT || !seats[seat].occupied) return;
+
+    switch (state)
+    {
+    case RideState::LOADING:
+        seats[seat].buckled = true;
+        break;
+
+    case RideState::ACCELERATING:
+    case RideState::RIDING:
+        seats[seat].sick = true;
+        state = RideState::BRAKING;
+        break;
+
+    case RideState::BRAKING:
+    case RideState::STOPPED:
+        seats[seat].sick = true;    // vozilo vec staje, samo pozli jos jednom
+        break;
+
+    case RideState::UNLOADING:
+        seats[seat] = Seat();
+        if (!anyPassengers()) state = RideState::LOADING;
+        break;
+
+    default:
+        break;
+    }
+}
+
+// ravno = 1, uzbrdica < 1, nizbrdica > 1
+static float speedFactor()
+{
+    float center = frontS - TRAIN_LENGTH * 0.5f;
+    glm::vec3 a = getTrackPointAt(center - 0.5f);
+    glm::vec3 b = getTrackPointAt(center + 0.5f);
+
+    float length = glm::distance(a, b);
+    if (length < 0.001f) return 1.0f;
+
+    float sinAngle = (b.y - a.y) / length;    // +1 uzbrdo, -1 nizbrdo
+    return glm::clamp(1.0f - 0.9f * sinAngle, 0.3f, 2.0f);
+}
+
+static void stopVehicle()
+{
+    speed = 0.0f;
+    stopTimer = STOP_DURATION;
+    state = RideState::STOPPED;
+}
+
+static void advance(float dt)
+{
+    frontS += speed * dt;
+
+    if (frontS >= getTrackLength())
+    {
+        frontS = getTrackLength();
+        speed = 0.0f;
+        if (state == RideState::BRAKING) stopVehicle();
+        else state = RideState::RETURNING;
+    }
+}
+
+void updateVehicle(float dt)
+{
+    switch (state)
+    {
+    case RideState::ACCELERATING:
+        speed += ACCELERATION * dt;
+        if (speed >= CRUISE_SPEED)
+        {
+            speed = CRUISE_SPEED;
+            state = RideState::RIDING;
+        }
+        advance(dt);
+        break;
+
+    case RideState::RIDING:
+        speed = CRUISE_SPEED * speedFactor();
+        advance(dt);
+        break;
+
+    case RideState::BRAKING:
+        speed -= BRAKE_DECELERATION * dt;
+        if (speed <= 0.0f) stopVehicle();
+        else advance(dt);
+        break;
+
+    case RideState::STOPPED:
+        stopTimer -= dt;
+        if (stopTimer <= 0.0f) state = RideState::RETURNING;
+        break;
+
+    case RideState::RETURNING:
+        frontS -= RETURN_SPEED * dt;
+        if (frontS <= START_FRONT_S)
+        {
+            frontS = START_FRONT_S;
+            for (Seat& s : seats) s.buckled = false;
+            state = RideState::UNLOADING;
+        }
+        break;
+
+    default:    // LOADING i UNLOADING: vozilo miruje
+        break;
+    }
 }

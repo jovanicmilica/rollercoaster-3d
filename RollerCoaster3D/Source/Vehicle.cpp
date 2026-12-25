@@ -13,6 +13,7 @@ static const float START_FRONT_S = TRAIN_LENGTH + 1.0f;    // polozaj prednjeg k
 static float frontS = 0.0f;       // put od pocetka pruge do prednjeg kraja vozila
 static unsigned int wagonTex;
 static int humanModel, bodyModel;
+static int shoulderBelt, lapBelt;
 
 static const float CRUISE_SPEED = 12.0f;         // m/s
 static const float ACCELERATION = 6.0f;          // m/s^2
@@ -87,8 +88,6 @@ static void drawSeat(const glm::mat4& frame, int i)
     glm::vec3 dark(0.15f, 0.15f, 0.18f);
     glm::vec3 leather(0.55f, 0.12f, 0.12f);
 
-    if (seats[i].buckled) leather = glm::vec3(0.2f, 0.4f, 0.9f);    // PRIVREMENO, do pojaseva
-
     drawCube(part(seat, { 0, 0.05f, 0 }, { 0.4f, 0.1f, 0.4f }), dark);          // postolje
     drawCube(part(seat, { 0, 0.18f, 0 }, { 0.6f, 0.16f, 0.55f }), leather);     // jastuk
     drawCube(part(seat, { 0, 0.60f, 0.30f }, { 0.6f, 0.7f, 0.1f }), leather);       // naslon
@@ -101,6 +100,8 @@ void initVehicle(unsigned int wagonTexture)
     frontS = START_FRONT_S;
     humanModel = loadModel("Models/human.obj");
     bodyModel = loadModel("Models/human_body.obj");
+    shoulderBelt = createStrip({ 0.01f, 0.62f, 0.10f }, { -0.11f, 0.225f, 0 }, { 0, 0, -0.14f }, 0.05f);
+    lapBelt = createStrip({ 0, 0.455f, 0.09f }, { 0.19f, 0, 0 }, { 0, 0, -0.135f }, 0.05f);
 }
 
 static void drawPassenger(const glm::mat4& frame, int i)
@@ -110,6 +111,13 @@ static void drawPassenger(const glm::mat4& frame, int i)
 
     // Na mjestu 1 je kamera, pa tog putnika crtamo bez glave
     drawModel(i == 0 ? bodyModel : humanModel, m, tint);
+
+    if (seats[i].buckled)
+    {
+        glm::vec3 yellow(0.95f, 0.8f, 0.1f);
+        drawStrip(shoulderBelt, m, yellow);
+        drawStrip(lapBelt, m, yellow);
+    }
 }
 
 void drawVehicle()

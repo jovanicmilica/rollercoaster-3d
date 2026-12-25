@@ -2,6 +2,7 @@
 #include <vector>
 #include <cstring>
 #include <glm/gtc/type_ptr.hpp>
+#include <cmath>
 #include "../Header/Renderer.h"
 #include "../Header/Util.h"
 #include "../Header/model.hpp"
@@ -13,6 +14,8 @@ static int locUseTexture, locTexture;
 static int locTint;
 static Shader* modelShader;
 static std::vector<Model> models;
+struct Strip { unsigned int vao, vbo; int count; };
+static std::vector<Strip> strips;
 
 // Dodaje jednu stranu kocke: n = kuda gleda, u i v = njene ivice
 static void addFace(std::vector<float>& data, glm::vec3 n, glm::vec3 u, glm::vec3 v)
@@ -124,6 +127,54 @@ void drawModel(int id, const glm::mat4& model, const glm::vec3& tint)
     glUniformMatrix4fv(locM, 1, GL_FALSE, glm::value_ptr(model));
     models[id].Draw(*modelShader);
     glUniform3f(locTint, 1.0f, 1.0f, 1.0f);    // vrati na bijelu
+}
+
+int createStrip(const glm::vec3& center, const glm::vec3& a, const glm::vec3& b, float width)
+{
+    const int SEGMENTS = 24;
+    const float START = glm::radians(-20.0f);    // malo iza tijela
+    const float END = glm::radians(200.0f);
+
+    std::vector<float> data;
+    for (int i = 0; i <= SEGMENTS; i++)
+    {
+        float angle = START + (END - START) * i / SEGMENTS;
+        glm::vec3 offset = a * cosf(angle) + b * sinf(angle);     // tacka na luku
+        glm::vec3 tangent = b * cosf(angle) - a * sinf(angle);    // kuda traka ide
+        glm::vec3 side = glm::normalize(glm::cross(tangent, offset));
+        glm::vec3 normal = glm::normalize(offset);                // od tijela ka spolja
+
+        for (float s : { -0.5f, 0.5f })    // dvije ivice trake
+        {
+            glm::vec3 p = center + offset + side * (s * width);
+            data.insert(data.end(), { p.x, p.y, p.z, normal.x, normal.y, normal.z });
+        }
+    }
+
+    Strip strip;
+    strip.count = (SEGMENTS + 1) * 2;
+    glGenVertexArrays(1, &strip.vao);
+    glGenBuffers(1, &strip.vbo);
+    glBindVertexArray(strip.vao);
+    glBindBuffer(GL_ARRAY_BUFFER, strip.vbo);
+    glBufferData(GL_ARRAY_BUFFER, data.size() * sizeof(float), data.data(), GL_STATIC_DRAW);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
+    strips.push_back(strip);
+    return (int)strips.size() - 1;
+}
+
+void drawStrip(int id, const glm::mat4& model, const glm::vec3& color)
+{
+    glUseProgram(shader);
+    glUniform1i(locUseTexture, 0);
+    glUniformMatrix4fv(locM, 1, GL_FALSE, glm::value_ptr(model));
+    glUniform3fv(locColor, 1, glm::value_ptr(color));
+    glBindVertexArray(strips[id].vao);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, strips[id].count);
 }
 
 void destroyRenderer()

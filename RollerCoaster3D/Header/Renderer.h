@@ -8,4 +8,7 @@ void drawCube(const glm::mat4& model, const glm::vec3& color);
 void drawTexturedCube(const glm::mat4& model, unsigned int texture);
 int loadModel(const char* path);    // ucita model i vrati njegov redni broj
 void drawModel(int id, const glm::mat4& model, const glm::vec3& tint);
+// Savijena traka: center = sredina luka, a = ka jednom kraju, b = ka naprijed
+int createStrip(const glm::vec3& center, const glm::vec3& a, const glm::vec3& b, float width);
+void drawStrip(int id, const glm::mat4& model, const glm::vec3& color);
 void destroyRenderer(); 

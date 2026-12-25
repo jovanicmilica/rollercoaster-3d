@@ -255,3 +255,14 @@ void updateVehicle(float dt)
         break;
     }
 }
+
+bool isRiderViewActive()
+{
+    return anyPassengers();
+}
+
+glm::mat4 getRiderFrame()
+{
+    glm::vec3 eyes = seatPosition(0) + glm::vec3(0, 0.95f, -0.05f);    // visina ociju iznad sjedista 1
+    return glm::translate(vehicleFrame(), eyes);
+}

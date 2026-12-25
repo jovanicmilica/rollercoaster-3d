@@ -52,6 +52,7 @@ int main()
     initRenderer();
     buildTrack();
     initVehicle(loadImageToTexture("Textures/wagon.png"));
+    bool wasRider = false;
 
     while (!glfwWindowShouldClose(window))
     {
@@ -69,8 +70,19 @@ int main()
 
         float aspect = (float)mode->width / mode->height;
         
-        glm::vec3 eye(-57.0f, 4.0f, 9.0f);     // visina ociju covjeka na tlu
-        glm::mat4 view = glm::lookAt(eye, eye + getLookDirection(), glm::vec3(0, 1, 0));
+        bool rider = isRiderViewActive();
+        if (rider != wasRider) resetLook();    // kamera se upravo teleportovala
+        wasRider = rider;
+
+        glm::mat4 cam = rider
+            ? getRiderFrame()
+            : glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 1.7f, 72.0f));    // covjek na tlu
+
+        glm::vec3 eye = glm::vec3(cam[3]);                      // gdje su oci
+        glm::vec3 look = glm::mat3(cam) * getLookDirection();   // kuda gledaju
+        glm::vec3 up = glm::vec3(cam[1]);                       // sta je gore
+        glm::mat4 view = glm::lookAt(eye, eye + look, up);
+
         glm::mat4 projection = glm::perspective(glm::radians(60.0f), aspect, 0.1f, 500.0f);
         setCamera(view, projection, eye);
 

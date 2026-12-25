@@ -31,3 +31,9 @@ glm::vec3 getLookDirection()
     float b = glm::radians(pitch);
     return glm::vec3(sinf(a) * cosf(b), sinf(b), -cosf(a) * cosf(b));
 }
+
+void resetLook()
+{
+    yaw = 0.0f;
+    pitch = 0.0f;
+}
